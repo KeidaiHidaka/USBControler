@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Switch 2 Web Controller</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-border: #1f2937;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent-blue: #0ea5e9;
+      --accent-red: #f43f5e;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      font-family: "Yu Gothic UI", "Meiryo UI", system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .status-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #64748b;
+      box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.25);
+      transition: all 0.2s;
+    }
+
+    .status-dot.connected {
+      background: var(--accent-green);
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.8), 0 0 0 3px rgba(16, 185, 129, 0.25);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, button {
+      font-family: inherit;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: var(--text);
+      padding: 7px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    select { min-width: 210px; }
+    button:hover { background: #334155; }
+    button:active { transform: translateY(1px); }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #0ea5e9;
+      font-weight: 600;
+    }
+    button.primary:hover { background: #0369a1; }
+
+    button.danger {
+      background: #be123c;
+      border-color: #f43f5e;
+      font-weight: 600;
+    }
+    button.danger:hover { background: #9f1239; }
+
+    button.subtle {
+      background: #0f172a;
+      border-color: #334155;
+    }
+
+    .mode-bar {
+      background: rgba(17, 24, 39, 0.8);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .mode-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: #0ea5e9;
+      border-color: #38bdf8;
+      color: #082f49;
+    }
+
+    .alert {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .alert.show { display: block; }
+    .alert.error {
+      background: rgba(190, 18, 60, 0.2);
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      color: #fecdd3;
+    }
+    .alert.info {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    .pad-stage {
+      background: radial-gradient(circle at center, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.85) 100%);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 18px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    svg#gamepad {
+      width: 100%;
+      max-width: 820px;
+      height: auto;
+      touch-action: none;
+      filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
+    }
+
+    /* Interactive SVG button styling */
+    .pad-btn {
+      cursor: pointer;
+      transition: filter 0.08s ease;
+    }
+    .pad-btn .btn-surface {
+      transition: fill 0.08s ease, stroke 0.08s ease;
+    }
+    .pad-btn:hover .btn-surface {
+      filter: brightness(1.18);
+    }
+    .pad-btn.pressed .btn-surface {
+      fill: #38bdf8 !important;
+      stroke: #bae6fd !important;
+    }
+    .pad-btn.pressed text,
+    .pad-btn.pressed .btn-icon {
+      fill: #082f49 !important;
+      stroke: #082f49 !important;
+    }
+    .pad-btn.pressed {
+      filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85));
+    }
+
+    .stick-area {
+      cursor: grab;
+      touch-action: none;
+    }
+    .stick-area:active { cursor: grabbing; }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .footer-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12.5px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .kbd-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      color: #cbd5e1;
+      line-height: 1.7;
+    }
+    kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #1e293b;
+      border: 1px solid #475569;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+      color: #e2e8f0;
+    }
+
+    .mono {
+      font-family: ui-monospace, Consolas, monospace;
+      color: #38bdf8;
+      font-size: 13px;
+    }
+    .log-box {
+      margin-top: 6px;
+      color: var(--muted);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Connection Bar -->
+    <div class="topbar">
+      <div class="brand">
+        <span id="statusDot" class="status-dot"></span>
+        <span>Switch 2 Web Controller</span>
+        <span id="statusText" style="font-size: 12px; font-weight: 500; color: var(--muted);">未接続</span>
+      </div>
+      <div class="controls">
+        <select id="portSelect" aria-label="COMポート選択">
+          <option value="">ポート読み込み中...</option>
+        </select>
+        <button id="refreshBtn" class="subtle" title="ポート一覧を再読み込み">更新</button>
+        <button id="connectBtn" class="primary">接続</button>
+        <button id="disconnectBtn" class="danger" style="display:none;">切断</button>
+      </div>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Mode & Quick Actions -->
+    <div class="mode-bar">
+      <div class="mode-group">
+        <span style="color: var(--muted);">入力モード:</span>
+        <button id="modeHold" class="pill active" type="button">長押し対応（ホールド）</button>
+        <button id="modeTap" class="pill" type="button">ワンタップ (120ms)</button>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin-left:6px; cursor:pointer; color:#cbd5e1;">
+          <input id="kbdEnable" type="checkbox" checked />
+          キーボード連動
+        </label>
+      </div>
+      <div class="mode-group">
+        <button id="demoBtn" class="subtle" type="button">DEMO (左右)</button>
+        <button id="resetBtn" class="subtle" type="button">全解除 (RESET)</button>
+      </div>
+    </div>
+
+    <!-- Visual Gamepad Stage -->
+    <div class="pad-stage">
+      <svg id="gamepad" viewBox="0 0 840 500" role="application" aria-label="Nintendo Switch コントローラー">
+        <defs>
+          <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#334155" />
+            <stop offset="45%" stop-color="#1e293b" />
+            <stop offset="100%" stop-color="#0f172a" />
+          </linearGradient>
+          <linearGradient id="gripLeftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0284c7" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+          </linearGradient>
+          <linearGradient id="gripRightGrad" x1="100%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e11d48" stop-opacity="0.32" />
+            <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95" />
+          </linearGradient>
+          <radialGradient id="stickCapGrad" cx="40%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#475569" />
+            <stop offset="70%" stop-color="#1e293b" />
+            <stop offset="100%" stop-color="#0f172a" />
+          </radialGradient>
+        </defs>
+
+        <!-- ===== SHOULDER TRIGGERS (ZL / ZR) ===== -->
+        <g class="pad-btn" data-btn="ZL" data-mask="0x0040">
+          <rect class="btn-surface" x="155" y="18" width="128" height="36" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+          <text x="219" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#e2e8f0">ZL</text>
+        </g>
+        <g class="pad-btn" data-btn="ZR" data-mask="0x0080">
+          <rect class="btn-surface" x="557" y="18" width="128" height="36" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
+          <text x="621" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#e2e8f0">ZR</text>
+        </g>
+
+        <!-- ===== SHOULDER BUMPERS (L / R) ===== -->
+        <g class="pad-btn" data-btn="L" data-mask="0x0010">
+          <path class="btn-surface" d="M 140 82 Q 210 56 300 72 L 296 104 L 136 106 Z" fill="#273449" stroke="#64748b" stroke-width="2" />
+          <text x="216" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#f1f5f9">L</text>
+        </g>
+        <g class="pad-btn" data-btn="R" data-mask="0x0020">
+          <path class="btn-surface" d="M 700 82 Q 630 56 540 72 L 544 104 L 704 106 Z" fill="#273449" stroke="#64748b" stroke-width="2" />
+          <text x="624" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#f1f5f9">R</text>
+        </g>
+
+        <!-- ===== CONTROLLER MAIN BODY SILHOUETTE ===== -->
+        <path
+          d="M 210 92
+             C 140 92, 108 134, 92 212
+             L 66 368
+             C 56 426, 86 468, 134 468
+             C 178 468, 206 432, 232 378
+             L 254 344
+             L 586 344
+             L 608 378
+             C 634 432, 662 468, 706 468
+             C 754 468, 784 426, 774 368
+             L 748 212
+             C 732 134, 700 92, 630 92
+             Z"
+          fill="url(#bodyGrad)" stroke="#475569" stroke-width="3"
+        />
+
+        <!-- Subtle Switch Neon Accent Grips -->
+        <path
+          d="M 185 110 C 138 116, 114 156, 100 220 L 76 364 C 68 412, 92 452, 134 454 C 168 455, 192 426, 214 380 L 185 110 Z"
+          fill="url(#gripLeftGrad)" opacity="0.7"
+        />
+        <path
+          d="M 655 110 C 702 116, 726 156, 740 220 L 764 364 C 772 412, 748 452, 706 454 C 672 455, 648 426, 626 380 L 655 110 Z"
+          fill="url(#gripRightGrad)" opacity="0.7"
+        />
+
+        <!-- Center Status LEDs (Player 1 indicator) -->
+        <g id="playerLeds">
+          <rect x="384" y="314" width="12" height="6" rx="3" fill="#334155" id="led1" />
+          <rect x="404" y="314" width="12" height="6" rx="3" fill="#334155" />
+          <rect x="424" y="314" width="12" height="6" rx="3" fill="#334155" />
+          <rect x="444" y="314" width="12" height="6" rx="3" fill="#334155" />
+        </g>
+
+        <!-- ===== CENTER BUTTONS (- / + / CAPTURE / HOME) ===== -->
+        <!-- MINUS (-) -->
+        <g class="pad-btn" data-btn="MINUS" data-mask="0x0100">
+          <circle class="btn-surface" cx="350" cy="158" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <text x="350" y="165" text-anchor="middle" font-size="22" font-weight="700" fill="#e2e8f0">−</text>
+        </g>
+
+        <!-- PLUS (+) -->
+        <g class="pad-btn" data-btn="PLUS" data-mask="0x0200">
+          <circle class="btn-surface" cx="490" cy="158" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <text x="490" y="165" text-anchor="middle" font-size="22" font-weight="700" fill="#e2e8f0">+</text>
+        </g>
+
+        <!-- CAPTURE -->
+        <g class="pad-btn" data-btn="CAPTURE" data-mask="0x2000">
+          <rect class="btn-surface" x="352" y="198" width="34" height="34" rx="7" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <circle class="btn-icon" cx="369" cy="215" r="8" fill="#cbd5e1" />
+          <text x="369" y="248" text-anchor="middle" font-size="11" fill="#94a3b8">CAP</text>
+        </g>
+
+        <!-- HOME -->
+        <g class="pad-btn" data-btn="HOME" data-mask="0x1000">
+          <circle class="btn-surface" cx="471" cy="215" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+          <path class="btn-icon" d="M 471 204 L 461 213 L 464 213 L 464 223 L 478 223 L 478 213 L 481 213 Z" fill="#e2e8f0" />
+          <text x="471" y="250" text-anchor="middle" font-size="11" fill="#94a3b8">HOME</text>
+        </g>
+
+        <!-- ===== LEFT ANALOG STICK (Draggable!) ===== -->
+        <g id="leftStickArea" class="stick-area" data-stick="L">
+          <circle cx="222" cy="195" r="56" fill="#0f172a" stroke="#475569" stroke-width="2.5" />
+          <circle cx="222" cy="195" r="44" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4" />
+          <g id="leftStickKnob" transform="translate(222, 195)">
+            <circle cx="0" cy="0" r="34" fill="url(#stickCapGrad)" stroke="#64748b" stroke-width="2.5" />
+            <circle cx="0" cy="0" r="24" fill="none" stroke="#334155" stroke-width="1.5" />
+            <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#94a3b8">L</text>
+          </g>
+        </g>
+        <!-- L3 Click button -->
+        <g class="pad-btn" data-btn="LCLICK" data-mask="0x0400">
+          <rect class="btn-surface" x="196" y="258" width="52" height="22" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+          <text x="222" y="273" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">L3押込</text>
+        </g>
+
+        <!-- ===== D-PAD (十字キー) ===== -->
+        <g id="dpad">
+          <!-- Center hub -->
+          <rect x="294" y="276" width="32" height="32" fill="#1e293b" />
+          <!-- UP -->
+          <g class="pad-btn" data-hat="UP">
+            <path class="btn-surface" d="M 294 276 L 294 236 Q 294 230 300 230 L 320 230 Q 326 230 326 236 L 326 276 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="310" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">▲</text>
+          </g>
+          <!-- DOWN -->
+          <g class="pad-btn" data-hat="DOWN">
+            <path class="btn-surface" d="M 294 308 L 294 348 Q 294 354 300 354 L 320 354 Q 326 354 326 348 L 326 308 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="310" y="338" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">▼</text>
+          </g>
+          <!-- LEFT -->
+          <g class="pad-btn" data-hat="LEFT">
+            <path class="btn-surface" d="M 294 276 L 254 276 Q 248 276 248 282 L 248 302 Q 248 308 254 308 L 294 308 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="271" y="297" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">◀</text>
+          </g>
+          <!-- RIGHT -->
+          <g class="pad-btn" data-hat="RIGHT">
+            <path class="btn-surface" d="M 326 276 L 366 276 Q 372 276 372 282 L 372 302 Q 372 308 366 308 L 326 308 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <text x="349" y="297" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">▶</text>
+          </g>
+        </g>
+
+        <!-- ===== RIGHT FACE BUTTONS (X / Y / A / B) ===== -->
+        <!-- X (Top) -->
+        <g class="pad-btn" data-btn="X" data-mask="0x0008">
+          <circle class="btn-surface" cx="622" cy="144" r="26" fill="#1e293b" stroke="#64748b" stroke-width="2.5" />
+          <text x="622" y="152" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc">X</text>
+        </g>
+        <!-- Y (Left) -->
+        <g class="pad-btn" data-btn="Y" data-mask="0x0001">
+          <circle class="btn-surface" cx="566" cy="196" r="26" fill="#1e293b" stroke="#64748b" stroke-width="2.5" />
+          <text x="566" y="204" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc">Y</text>
+        </g>
+        <!-- A (Right) -->
+        <g class="pad-btn" data-btn="A" data-mask="0x0004">
+          <circle class="btn-surface" cx="678" cy="196" r="26" fill="#1e293b" stroke="#f43f5e" stroke-width="2.5" />
+          <text x="678" y="204" text-anchor="middle" font-size="21" font-weight="700" fill="#fda4af">A</text>
+        </g>
+        <!-- B (Bottom) -->
+        <g class="pad-btn" data-btn="B" data-mask="0x0002">
+          <circle class="btn-surface" cx="622" cy="248" r="26" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5" />
+          <text x="622" y="256" text-anchor="middle" font-size="21" font-weight="700" fill="#fcd34d">B</text>
+        </g>
+
+        <!-- ===== RIGHT ANALOG STICK (Draggable!) ===== -->
+        <g id="rightStickArea" class="stick-area" data-stick="R">
+          <circle cx="530" cy="294" r="52" fill="#0f172a" stroke="#475569" stroke-width="2.5" />
+          <circle cx="530" cy="294" r="40" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4" />
+          <g id="rightStickKnob" transform="translate(530, 294)">
+            <circle cx="0" cy="0" r="32" fill="url(#stickCapGrad)" stroke="#64748b" stroke-width="2.5" />
+            <circle cx="0" cy="0" r="22" fill="none" stroke="#334155" stroke-width="1.5" />
+            <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#94a3b8">R</text>
+          </g>
+        </g>
+        <!-- R3 Click button -->
+        <g class="pad-btn" data-btn="RCLICK" data-mask="0x0800">
+          <rect class="btn-surface" x="504" y="354" width="52" height="22" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+          <text x="530" y="369" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">R3押込</text>
+        </g>
+      </svg>
+
+      <div style="font-size: 12px; color: var(--muted); text-align: center;">
+        各ボタンをクリック／長押し、左右スティックはドラッグで傾けられます（離すと中央に戻ります）
+      </div>
+    </div>
+
+    <!-- Bottom Info Grid -->
+    <div class="footer-grid">
+      <div class="card">
+        <h3>送信ステータス</h3>
+        <div>現在のパケット: <span id="packetView" class="mono">S 0000 08 80 80 80 80</span></div>
+        <div id="stickReadout" class="log-box">L(128, 128)  R(128, 128)</div>
+        <div id="logLine" class="log-box">待機中...</div>
+      </div>
+      <div class="card">
+        <h3>キーボードショートカット（連動ON時）</h3>
+        <div class="kbd-list">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 十字キー</span>
+          <span><kbd>J</kbd> / <kbd>Space</kbd> A</span>
+          <span><kbd>K</kbd> B</span>
+          <span><kbd>U</kbd> X</span>
+          <span><kbd>I</kbd> Y</span>
+          <span><kbd>Q</kbd> L</span>
+          <span><kbd>E</kbd> R</span>
+          <span><kbd>1</kbd> ZL</span>
+          <span><kbd>3</kbd> ZR</span>
+          <span><kbd>H</kbd> HOME</span>
+          <span><kbd>Enter</kbd> +</span>
+          <span><kbd>Backspace</kbd> −</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Controller State
+    // ============================================================
+    const state = {
+      connected: false,
+      mode: "hold", // "hold" or "tap"
+      buttonsMask: 0,
+      dpad: { UP: false, DOWN: false, LEFT: false, RIGHT: false },
+      lx: 128, ly: 128,
+      rx: 128, ry: 128,
+    };
+
+    const heldBtnSources = new Map(); // btnName -> Set(sourceId)
+    const heldHatSources = new Map(); // dirName -> Set(sourceId)
+
+    const BTN_MASKS = {
+      Y: 0x0001, B: 0x0002, A: 0x0004, X: 0x0008,
+      L: 0x0010, R: 0x0020, ZL: 0x0040, ZR: 0x0080,
+      MINUS: 0x0100, PLUS: 0x0200, LCLICK: 0x0400, RCLICK: 0x0800,
+      HOME: 0x1000, CAPTURE: 0x2000,
+    };
+
+    // DOM refs
+    const portSelect = document.getElementById("portSelect");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const led1 = document.getElementById("led1");
+    const alertBox = document.getElementById("alertBox");
+    const modeHold = document.getElementById("modeHold");
+    const modeTap = document.getElementById("modeTap");
+    const kbdEnable = document.getElementById("kbdEnable");
+    const demoBtn = document.getElementById("demoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const packetView = document.getElementById("packetView");
+    const stickReadout = document.getElementById("stickReadout");
+    const logLine = document.getElementById("logLine");
+
+    function showAlert(msg, type = "info") {
+      if (!msg) {
+        alertBox.className = "alert";
+        alertBox.textContent = "";
+        return;
+      }
+      alertBox.className = `alert show ${type}`;
+      alertBox.textContent = msg;
+    }
+
+    function setLog(msg) {
+      logLine.textContent = msg;
+    }
+
+    function setConnectedUI(connected, portName = "") {
+      state.connected = connected;
+      statusDot.classList.toggle("connected", connected);
+      statusText.textContent = connected ? `接続中 (${portName})` : "未接続";
+      statusText.style.color = connected ? "#34d399" : "var(--muted)";
+      led1.setAttribute("fill", connected ? "#10b981" : "#334155");
+      connectBtn.style.display = connected ? "none" : "inline-block";
+      disconnectBtn.style.display = connected ? "inline-block" : "none";
+      portSelect.disabled = connected;
+    }
+
+    // ============================================================
+    // API Helpers
+    // ============================================================
+    async function apiGet(path) {
+      const res = await fetch(path);
+      return res.json();
+    }
+
+    async function apiPost(path, payload = {}) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      return res.json();
+    }
+
+    async function refreshPorts() {
+      try {
+        const data = await apiGet("/api/ports");
+        const prev = portSelect.value;
+        portSelect.innerHTML = "";
+        if (!data.ports || data.ports.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "COM ポートが見つかりません";
+          portSelect.appendChild(opt);
+        } else {
+          let autoPick = "";
+          for (const p of data.ports) {
+            const opt = document.createElement("option");
+            opt.value = p.device;
+            opt.textContent = `${p.device} - ${p.description}${p.recommended ? " ★" : ""}`;
+            portSelect.appendChild(opt);
+            if (!autoPick && p.recommended) autoPick = p.device;
+          }
+          if (prev && [...portSelect.options].some(o => o.value === prev)) {
+            portSelect.value = prev;
+          } else if (autoPick) {
+            portSelect.value = autoPick;
+          }
+        }
+        if (data.status && data.status.connected) {
+          setConnectedUI(true, data.status.port);
+          if (data.status.port) portSelect.value = data.status.port;
+        } else {
+          setConnectedUI(false);
+        }
+      } catch (e) {
+        showAlert("ローカルサーバーに接続できませんでした。server.py が起動しているか確認してください。", "error");
+      }
+    }
+
+    connectBtn.addEventListener("click", async () => {
+      const port = portSelect.value;
+      if (!port) {
+        showAlert("接続する COM ポートを選択してください。", "error");
+        return;
+      }
+      connectBtn.disabled = true;
+      connectBtn.textContent = "接続中...";
+      showAlert("");
+      try {
+        const res = await apiPost("/api/connect", { port, baud: 38400 });
+        if (res.ok) {
+          setConnectedUI(true, res.port);
+          showAlert(res.message, "info");
+          setLog(`Connected: ${res.port}`);
+        } else {
+          setConnectedUI(false);
+          showAlert(res.error || "接続に失敗しました", "error");
+        }
+      } catch (e) {
+        showAlert(`通信エラー: ${e}`, "error");
+      } finally {
+        connectBtn.disabled = false;
+        connectBtn.textContent = "接続";
+      }
+    });
+
+    disconnectBtn.addEventListener("click", async () => {
+      await apiPost("/api/disconnect");
+      setConnectedUI(false);
+      clearAllLocalState(false);
+      showAlert("切断しました。", "info");
+    });
+
+    refreshBtn.addEventListener("click", refreshPorts);
+
+    // ============================================================
+    // State Computation & Throttled Sending
+    // ============================================================
+    function computeHat() {
+      const { UP, DOWN, LEFT, RIGHT } = state.dpad;
+      if (UP && RIGHT) return 1;
+      if (DOWN && RIGHT) return 3;
+      if (DOWN && LEFT) return 5;
+      if (UP && LEFT) return 7;
+      if (UP) return 0;
+      if (RIGHT) return 2;
+      if (DOWN) return 4;
+      if (LEFT) return 6;
+      return 8;
+    }
+
+    function formatPacket(btn, hat, lx, ly, rx, ry) {
+      const h4 = n => (n & 0x3FFF).toString(16).toUpperCase().padStart(4, "0");
+      const h2 = n => (n & 0xFF).toString(16).toUpperCase().padStart(2, "0");
+      return `S ${h4(btn)} ${h2(hat)} ${h2(lx)} ${h2(ly)} ${h2(rx)} ${h2(ry)}`;
+    }
+
+    let lastSentPacket = "";
+    let pendingSendTimer = null;
+    let lastSendTime = 0;
+
+    function pushStateNow(force = false) {
+      const hat = computeHat();
+      const pkt = formatPacket(state.buttonsMask, hat, state.lx, state.ly, state.rx, state.ry);
+      packetView.textContent = pkt;
+      stickReadout.textContent = `L(${state.lx}, ${state.ly})  R(${state.rx}, ${state.ry})`;
+
+      if (!force && pkt === lastSentPacket) return;
+      lastSentPacket = pkt;
+
+      if (!state.connected) {
+        setLog(`(未接続プレビュー) ${pkt}`);
+        return;
+      }
+
+      lastSendTime = performance.now();
+      apiPost("/api/state", {
+        buttons: state.buttonsMask,
+        hat,
+        lx: state.lx,
+        ly: state.ly,
+        rx: state.rx,
+        ry: state.ry,
+      }).then(res => {
+        if (res.ok) {
+          setLog(`送信: ${res.cmd}`);
+        } else {
+          setLog(`エラー: ${res.error}`);
+        }
+      }).catch(err => setLog(`通信エラー: ${err}`));
+    }
+
+    function scheduleStateSend(immediate = false) {
+      const now = performance.now();
+      const elapsed = now - lastSendTime;
+      if (immediate || elapsed >= 30) {
+        if (pendingSendTimer) {
+          clearTimeout(pendingSendTimer);
+          pendingSendTimer = null;
+        }
+        pushStateNow();
+      } else if (!pendingSendTimer) {
+        pendingSendTimer = setTimeout(() => {
+          pendingSendTimer = null;
+          pushStateNow();
+        }, 30 - elapsed);
+      }
+    }
+
+    function updateButtonVisuals() {
+      document.querySelectorAll(".pad-btn[data-btn]").forEach(el => {
+        const name = el.dataset.btn;
+        const pressed = (heldBtnSources.get(name)?.size || 0) > 0;
+        el.classList.toggle("pressed", pressed);
+      });
+      document.querySelectorAll(".pad-btn[data-hat]").forEach(el => {
+        const dir = el.dataset.hat;
+        const pressed = (heldHatSources.get(dir)?.size || 0) > 0;
+        el.classList.toggle("pressed", pressed);
+      });
+    }
+
+    function recomputeButtonsAndSend(immediate = true) {
+      let mask = 0;
+      for (const [name, sources] of heldBtnSources.entries()) {
+        if (sources.size > 0 && BTN_MASKS[name]) mask |= BTN_MASKS[name];
+      }
+      state.buttonsMask = mask;
+      for (const dir of ["UP", "DOWN", "LEFT", "RIGHT"]) {
+        state.dpad[dir] = (heldHatSources.get(dir)?.size || 0) > 0;
+      }
+      updateButtonVisuals();
+      scheduleStateSend(immediate);
+    }
+
+    function setBtnHeld(name, sourceId, isDown) {
+      if (!heldBtnSources.has(name)) heldBtnSources.set(name, new Set());
+      const set = heldBtnSources.get(name);
+      if (isDown) set.add(sourceId);
+      else set.delete(sourceId);
+      recomputeButtonsAndSend(true);
+    }
+
+    function setHatHeld(dir, sourceId, isDown) {
+      if (!heldHatSources.has(dir)) heldHatSources.set(dir, new Set());
+      const set = heldHatSources.get(dir);
+      if (isDown) set.add(sourceId);
+      else set.delete(sourceId);
+      recomputeButtonsAndSend(true);
+    }
+
+    function triggerTapVisual(el, name) {
+      el.classList.add("pressed");
+      setTimeout(() => el.classList.remove("pressed"), 140);
+      if (!state.connected) {
+        setLog(`(未接続プレビュー) TAP ${name} 120`);
+        return;
+      }
+      apiPost("/api/tap", { name, duration_ms: 120 }).then(res => {
+        setLog(res.ok ? `送信: ${res.cmd}` : `エラー: ${res.error}`);
+      });
+    }
+
+    function clearAllLocalState(sendReset = true) {
+      heldBtnSources.clear();
+      heldHatSources.clear();
+      state.buttonsMask = 0;
+      state.dpad = { UP: false, DOWN: false, LEFT: false, RIGHT: false };
+      state.lx = 128; state.ly = 128;
+      state.rx = 128; state.ry = 128;
+      resetStickVisual("L");
+      resetStickVisual("R");
+      updateButtonVisuals();
+      packetView.textContent = "S 0000 08 80 80 80 80";
+      stickReadout.textContent = "L(128, 128)  R(128, 128)";
+      lastSentPacket = "S 0000 08 80 80 80 80";
+      if (sendReset && state.connected) {
+        apiPost("/api/reset").then(res => {
+          setLog(res.ok ? "送信: RESET" : `エラー: ${res.error}`);
+        });
+      }
+    }
+
+    // ============================================================
+    // Pointer Events for SVG Buttons
+    // ============================================================
+    document.querySelectorAll(".pad-btn").forEach(el => {
+      const btnName = el.dataset.btn;
+      const hatDir = el.dataset.hat;
+      const inputName = btnName || hatDir;
+
+      el.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        if (state.mode === "tap") {
+          triggerTapVisual(el, inputName);
+          return;
+        }
+        el.setPointerCapture(e.pointerId);
+        const src = `ptr:${e.pointerId}`;
+        if (btnName) setBtnHeld(btnName, src, true);
+        if (hatDir) setHatHeld(hatDir, src, true);
+      });
+
+      const release = e => {
+        if (state.mode !== "hold") return;
+        const src = `ptr:${e.pointerId}`;
+        if (btnName) setBtnHeld(btnName, src, false);
+        if (hatDir) setHatHeld(hatDir, src, false);
+      };
+
+      el.addEventListener("pointerup", release);
+      el.addEventListener("pointercancel", release);
+    });
+
+    // ============================================================
+    // Draggable Analog Sticks (L & R)
+    // ============================================================
+    const STICKS = {
+      L: { area: document.getElementById("leftStickArea"), knob: document.getElementById("leftStickKnob"), cx: 222, cy: 195, maxR: 32 },
+      R: { area: document.getElementById("rightStickArea"), knob: document.getElementById("rightStickKnob"), cx: 530, cy: 294, maxR: 30 },
+    };
+
+    function resetStickVisual(which) {
+      const s = STICKS[which];
+      s.knob.setAttribute("transform", `translate(${s.cx}, ${s.cy})`);
+    }
+
+    function setupStick(which) {
+      const s = STICKS[which];
+      const svg = document.getElementById("gamepad");
+      let activePointer = null;
+
+      function updateFromClient(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+        let dx = svgPt.x - s.cx;
+        let dy = svgPt.y - s.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > s.maxR) {
+          dx = (dx / dist) * s.maxR;
+          dy = (dy / dist) * s.maxR;
+        }
+        s.knob.setAttribute("transform", `translate(${(s.cx + dx).toFixed(1)}, ${(s.cy + dy).toFixed(1)})`);
+
+        const vx = Math.max(0, Math.min(255, Math.round(128 + (dx / s.maxR) * 127)));
+        const vy = Math.max(0, Math.min(255, Math.round(128 + (dy / s.maxR) * 127)));
+        if (which === "L") {
+          state.lx = vx; state.ly = vy;
+        } else {
+          state.rx = vx; state.ry = vy;
+        }
+        scheduleStateSend(false);
+      }
+
+      s.area.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        activePointer = e.pointerId;
+        s.area.setPointerCapture(e.pointerId);
+        updateFromClient(e.clientX, e.clientY);
+      });
+
+      s.area.addEventListener("pointermove", e => {
+        if (activePointer !== e.pointerId) return;
+        updateFromClient(e.clientX, e.clientY);
+      });
+
+      const endStick = e => {
+        if (activePointer !== e.pointerId) return;
+        activePointer = null;
+        resetStickVisual(which);
+        if (which === "L") {
+          state.lx = 128; state.ly = 128;
+        } else {
+          state.rx = 128; state.ry = 128;
+        }
+        scheduleStateSend(true);
+      };
+
+      s.area.addEventListener("pointerup", endStick);
+      s.area.addEventListener("pointercancel", endStick);
+    }
+
+    setupStick("L");
+    setupStick("R");
+
+    // ============================================================
+    // Keyboard Integration
+    // ============================================================
+    const KEY_TO_HAT = {
+      KeyW: "UP", ArrowUp: "UP",
+      KeyS: "DOWN", ArrowDown: "DOWN",
+      KeyA: "LEFT", ArrowLeft: "LEFT",
+      KeyD: "RIGHT", ArrowRight: "RIGHT",
+    };
+
+    const KEY_TO_BTN = {
+      KeyJ: "A", Space: "A",
+      KeyK: "B",
+      KeyU: "X",
+      KeyI: "Y",
+      KeyQ: "L",
+      KeyE: "R",
+      Digit1: "ZL",
+      Digit3: "ZR",
+      KeyH: "HOME",
+      Enter: "PLUS",
+      Backspace: "MINUS",
+      KeyC: "CAPTURE",
+    };
+
+    window.addEventListener("keydown", e => {
+      if (!kbdEnable.checked) return;
+      if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+      if (e.repeat) {
+        if (KEY_TO_HAT[e.code] || KEY_TO_BTN[e.code]) e.preventDefault();
+        return;
+      }
+      const hat = KEY_TO_HAT[e.code];
+      const btn = KEY_TO_BTN[e.code];
+      if (!hat && !btn) return;
+      e.preventDefault();
+      const src = `kbd:${e.code}`;
+      if (hat) setHatHeld(hat, src, true);
+      if (btn) setBtnHeld(btn, src, true);
+    });
+
+    window.addEventListener("keyup", e => {
+      const hat = KEY_TO_HAT[e.code];
+      const btn = KEY_TO_BTN[e.code];
+      if (!hat && !btn) return;
+      const src = `kbd:${e.code}`;
+      if (hat) setHatHeld(hat, src, false);
+      if (btn) setBtnHeld(btn, src, false);
+    });
+
+    // Safety: release all buttons if user switches away from the browser tab
+    window.addEventListener("blur", () => {
+      if (state.buttonsMask !== 0 || computeHat() !== 8 || state.lx !== 128 || state.ly !== 128 || state.rx !== 128 || state.ry !== 128) {
+        clearAllLocalState(true);
+      }
+    });
+
+    // ============================================================
+    // Mode & Quick Action Buttons
+    // ============================================================
+    modeHold.addEventListener("click", () => {
+      state.mode = "hold";
+      modeHold.classList.add("active");
+      modeTap.classList.remove("active");
+    });
+
+    modeTap.addEventListener("click", () => {
+      state.mode = "tap";
+      modeTap.classList.add("active");
+      modeHold.classList.remove("active");
+      clearAllLocalState(true);
+    });
+
+    resetBtn.addEventListener("click", () => clearAllLocalState(true));
+
+    demoBtn.addEventListener("click", async () => {
+      if (!state.connected) {
+        showAlert("先に Arduino UNO の COM ポートへ接続してください。", "error");
+        return;
+      }
+      const res = await apiPost("/api/demo");
+      setLog(res.ok ? "送信: DEMO (右 -> 左)" : `エラー: ${res.error}`);
+    });
+
+    // Init
+    refreshPorts();
+  </script>
+</body>
+</html>
