@@ -17,7 +17,8 @@
       --accent-amber: #f59e0b;
     }
 
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    * { box-sizing: border-box; }
+    svg, .pad-btn, .stick-area, button { user-select: none; -webkit-user-select: none; }
 
     body {
       margin: 0;
@@ -82,35 +83,44 @@
       gap: 8px;
     }
 
-    select, button {
+    select, button, input[type="text"], input[type="number"] {
       font-family: inherit;
       font-size: 13px;
       border-radius: 8px;
       border: 1px solid #334155;
       background: #1e293b;
       color: var(--text);
-      padding: 7px 12px;
-      cursor: pointer;
+      padding: 7px 10px;
       transition: all 0.15s;
     }
 
-    select { min-width: 210px; }
-    button:hover { background: #334155; }
-    button:active { transform: translateY(1px); }
+    button { cursor: pointer; padding: 7px 12px; }
+    select { min-width: 120px; cursor: pointer; }
+    #portSelect { min-width: 210px; }
+    button:hover:not(:disabled) { background: #334155; }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     button.primary {
       background: #0284c7;
       border-color: #0ea5e9;
       font-weight: 600;
     }
-    button.primary:hover { background: #0369a1; }
+    button.primary:hover:not(:disabled) { background: #0369a1; }
+
+    button.success {
+      background: #059669;
+      border-color: #10b981;
+      font-weight: 600;
+    }
+    button.success:hover:not(:disabled) { background: #047857; }
 
     button.danger {
       background: #be123c;
       border-color: #f43f5e;
       font-weight: 600;
     }
-    button.danger:hover { background: #9f1239; }
+    button.danger:hover:not(:disabled) { background: #9f1239; }
 
     button.subtle {
       background: #0f172a;
@@ -176,32 +186,34 @@
       background: radial-gradient(circle at center, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.85) 100%);
       border: 1px solid var(--panel-border);
       border-radius: 20px;
-      padding: 18px 14px 14px;
+      padding: 16px 14px 12px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
+      position: relative;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .pad-stage.recording {
+      border-color: rgba(244, 63, 94, 0.85);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.25);
+    }
+    .pad-stage.playing {
+      border-color: rgba(16, 185, 129, 0.85);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.22);
     }
 
     svg#gamepad {
       width: 100%;
-      max-width: 820px;
+      max-width: 780px;
       height: auto;
       touch-action: none;
       filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.55));
     }
 
-    /* Interactive SVG button styling */
-    .pad-btn {
-      cursor: pointer;
-      transition: filter 0.08s ease;
-    }
-    .pad-btn .btn-surface {
-      transition: fill 0.08s ease, stroke 0.08s ease;
-    }
-    .pad-btn:hover .btn-surface {
-      filter: brightness(1.18);
-    }
+    .pad-btn { cursor: pointer; transition: filter 0.08s ease; }
+    .pad-btn .btn-surface { transition: fill 0.08s ease, stroke 0.08s ease; }
+    .pad-btn:hover .btn-surface { filter: brightness(1.18); }
     .pad-btn.pressed .btn-surface {
       fill: #38bdf8 !important;
       stroke: #bae6fd !important;
@@ -215,18 +227,203 @@
       filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85));
     }
 
-    .stick-area {
-      cursor: grab;
-      touch-action: none;
-    }
+    .stick-area { cursor: grab; touch-action: none; }
     .stick-area:active { cursor: grabbing; }
+
+    /* ===== MACRO RECORDER & LOOP PANEL ===== */
+    .macro-panel {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .macro-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 10px;
+    }
+
+    .macro-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .rec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(100, 116, 139, 0.25);
+      color: var(--muted);
+    }
+    .rec-badge.rec {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border: 1px solid rgba(244, 63, 94, 0.55);
+    }
+    .rec-badge.play {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.55);
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    .macro-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .macro-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #cbd5e1;
+      font-size: 12.5px;
+    }
+
+    .num-input {
+      width: 74px;
+      text-align: right;
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0ea5e9, #10b981);
+      transition: width 0.08s linear;
+    }
+
+    .timeline-box {
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      max-height: 230px;
+      overflow-y: auto;
+      padding: 6px;
+    }
+
+    .timeline-empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 10px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .ev-row {
+      display: grid;
+      grid-template-columns: 38px 120px 1fr 34px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      border-bottom: 1px solid rgba(30, 41, 59, 0.6);
+    }
+    .ev-row:last-child { border-bottom: none; }
+    .ev-row.active {
+      background: rgba(16, 185, 129, 0.22);
+      outline: 1px solid rgba(16, 185, 129, 0.6);
+    }
+    .ev-idx {
+      color: var(--muted);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11.5px;
+    }
+    .ev-time-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ev-time-input {
+      width: 68px;
+      padding: 3px 6px !important;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px !important;
+      text-align: right;
+    }
+    .ev-label {
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+    .ev-label.release {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+    .ev-del {
+      padding: 2px 7px;
+      font-size: 12px;
+      background: transparent;
+      border-color: transparent;
+      color: #94a3b8;
+    }
+    .ev-del:hover {
+      background: rgba(244, 63, 94, 0.2) !important;
+      color: #fda4af;
+    }
+
+    .manual-add-bar {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      padding: 9px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .save-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--panel-border);
+    }
 
     .footer-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
-
     @media (max-width: 720px) {
       .footer-grid { grid-template-columns: 1fr; }
     }
@@ -319,7 +516,7 @@
     </div>
 
     <!-- Visual Gamepad Stage -->
-    <div class="pad-stage">
+    <div id="padStage" class="pad-stage">
       <svg id="gamepad" viewBox="0 0 840 500" role="application" aria-label="Nintendo Switch コントローラー">
         <defs>
           <linearGradient id="bodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -342,7 +539,7 @@
           </radialGradient>
         </defs>
 
-        <!-- ===== SHOULDER TRIGGERS (ZL / ZR) ===== -->
+        <!-- SHOULDER TRIGGERS (ZL / ZR) -->
         <g class="pad-btn" data-btn="ZL" data-mask="0x0040">
           <rect class="btn-surface" x="155" y="18" width="128" height="36" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2" />
           <text x="219" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#e2e8f0">ZL</text>
@@ -352,7 +549,7 @@
           <text x="621" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="#e2e8f0">ZR</text>
         </g>
 
-        <!-- ===== SHOULDER BUMPERS (L / R) ===== -->
+        <!-- SHOULDER BUMPERS (L / R) -->
         <g class="pad-btn" data-btn="L" data-mask="0x0010">
           <path class="btn-surface" d="M 140 82 Q 210 56 300 72 L 296 104 L 136 106 Z" fill="#273449" stroke="#64748b" stroke-width="2" />
           <text x="216" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#f1f5f9">L</text>
@@ -362,7 +559,7 @@
           <text x="624" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#f1f5f9">R</text>
         </g>
 
-        <!-- ===== CONTROLLER MAIN BODY SILHOUETTE ===== -->
+        <!-- CONTROLLER MAIN BODY -->
         <path
           d="M 210 92
              C 140 92, 108 134, 92 212
@@ -380,17 +577,10 @@
           fill="url(#bodyGrad)" stroke="#475569" stroke-width="3"
         />
 
-        <!-- Subtle Switch Neon Accent Grips -->
-        <path
-          d="M 185 110 C 138 116, 114 156, 100 220 L 76 364 C 68 412, 92 452, 134 454 C 168 455, 192 426, 214 380 L 185 110 Z"
-          fill="url(#gripLeftGrad)" opacity="0.7"
-        />
-        <path
-          d="M 655 110 C 702 116, 726 156, 740 220 L 764 364 C 772 412, 748 452, 706 454 C 672 455, 648 426, 626 380 L 655 110 Z"
-          fill="url(#gripRightGrad)" opacity="0.7"
-        />
+        <path d="M 185 110 C 138 116, 114 156, 100 220 L 76 364 C 68 412, 92 452, 134 454 C 168 455, 192 426, 214 380 L 185 110 Z" fill="url(#gripLeftGrad)" opacity="0.7" />
+        <path d="M 655 110 C 702 116, 726 156, 740 220 L 764 364 C 772 412, 748 452, 706 454 C 672 455, 648 426, 626 380 L 655 110 Z" fill="url(#gripRightGrad)" opacity="0.7" />
 
-        <!-- Center Status LEDs (Player 1 indicator) -->
+        <!-- Center Status LEDs -->
         <g id="playerLeds">
           <rect x="384" y="314" width="12" height="6" rx="3" fill="#334155" id="led1" />
           <rect x="404" y="314" width="12" height="6" rx="3" fill="#334155" />
@@ -398,34 +588,27 @@
           <rect x="444" y="314" width="12" height="6" rx="3" fill="#334155" />
         </g>
 
-        <!-- ===== CENTER BUTTONS (- / + / CAPTURE / HOME) ===== -->
-        <!-- MINUS (-) -->
+        <!-- CENTER BUTTONS -->
         <g class="pad-btn" data-btn="MINUS" data-mask="0x0100">
           <circle class="btn-surface" cx="350" cy="158" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2" />
           <text x="350" y="165" text-anchor="middle" font-size="22" font-weight="700" fill="#e2e8f0">−</text>
         </g>
-
-        <!-- PLUS (+) -->
         <g class="pad-btn" data-btn="PLUS" data-mask="0x0200">
           <circle class="btn-surface" cx="490" cy="158" r="19" fill="#1e293b" stroke="#64748b" stroke-width="2" />
           <text x="490" y="165" text-anchor="middle" font-size="22" font-weight="700" fill="#e2e8f0">+</text>
         </g>
-
-        <!-- CAPTURE -->
         <g class="pad-btn" data-btn="CAPTURE" data-mask="0x2000">
           <rect class="btn-surface" x="352" y="198" width="34" height="34" rx="7" fill="#1e293b" stroke="#64748b" stroke-width="2" />
           <circle class="btn-icon" cx="369" cy="215" r="8" fill="#cbd5e1" />
           <text x="369" y="248" text-anchor="middle" font-size="11" fill="#94a3b8">CAP</text>
         </g>
-
-        <!-- HOME -->
         <g class="pad-btn" data-btn="HOME" data-mask="0x1000">
           <circle class="btn-surface" cx="471" cy="215" r="20" fill="#1e293b" stroke="#64748b" stroke-width="2" />
           <path class="btn-icon" d="M 471 204 L 461 213 L 464 213 L 464 223 L 478 223 L 478 213 L 481 213 Z" fill="#e2e8f0" />
           <text x="471" y="250" text-anchor="middle" font-size="11" fill="#94a3b8">HOME</text>
         </g>
 
-        <!-- ===== LEFT ANALOG STICK (Draggable!) ===== -->
+        <!-- LEFT ANALOG STICK -->
         <g id="leftStickArea" class="stick-area" data-stick="L">
           <circle cx="222" cy="195" r="56" fill="#0f172a" stroke="#475569" stroke-width="2.5" />
           <circle cx="222" cy="195" r="44" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4" />
@@ -435,61 +618,51 @@
             <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#94a3b8">L</text>
           </g>
         </g>
-        <!-- L3 Click button -->
         <g class="pad-btn" data-btn="LCLICK" data-mask="0x0400">
           <rect class="btn-surface" x="196" y="258" width="52" height="22" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
           <text x="222" y="273" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">L3押込</text>
         </g>
 
-        <!-- ===== D-PAD (十字キー) ===== -->
+        <!-- D-PAD -->
         <g id="dpad">
-          <!-- Center hub -->
           <rect x="294" y="276" width="32" height="32" fill="#1e293b" />
-          <!-- UP -->
           <g class="pad-btn" data-hat="UP">
             <path class="btn-surface" d="M 294 276 L 294 236 Q 294 230 300 230 L 320 230 Q 326 230 326 236 L 326 276 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
             <text x="310" y="258" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">▲</text>
           </g>
-          <!-- DOWN -->
           <g class="pad-btn" data-hat="DOWN">
             <path class="btn-surface" d="M 294 308 L 294 348 Q 294 354 300 354 L 320 354 Q 326 354 326 348 L 326 308 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
             <text x="310" y="338" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">▼</text>
           </g>
-          <!-- LEFT -->
           <g class="pad-btn" data-hat="LEFT">
             <path class="btn-surface" d="M 294 276 L 254 276 Q 248 276 248 282 L 248 302 Q 248 308 254 308 L 294 308 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
             <text x="271" y="297" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">◀</text>
           </g>
-          <!-- RIGHT -->
           <g class="pad-btn" data-hat="RIGHT">
             <path class="btn-surface" d="M 326 276 L 366 276 Q 372 276 372 282 L 372 302 Q 372 308 366 308 L 326 308 Z" fill="#1e293b" stroke="#64748b" stroke-width="2" />
             <text x="349" y="297" text-anchor="middle" font-size="15" font-weight="700" fill="#e2e8f0">▶</text>
           </g>
         </g>
 
-        <!-- ===== RIGHT FACE BUTTONS (X / Y / A / B) ===== -->
-        <!-- X (Top) -->
+        <!-- FACE BUTTONS -->
         <g class="pad-btn" data-btn="X" data-mask="0x0008">
           <circle class="btn-surface" cx="622" cy="144" r="26" fill="#1e293b" stroke="#64748b" stroke-width="2.5" />
           <text x="622" y="152" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc">X</text>
         </g>
-        <!-- Y (Left) -->
         <g class="pad-btn" data-btn="Y" data-mask="0x0001">
           <circle class="btn-surface" cx="566" cy="196" r="26" fill="#1e293b" stroke="#64748b" stroke-width="2.5" />
           <text x="566" y="204" text-anchor="middle" font-size="21" font-weight="700" fill="#f8fafc">Y</text>
         </g>
-        <!-- A (Right) -->
         <g class="pad-btn" data-btn="A" data-mask="0x0004">
           <circle class="btn-surface" cx="678" cy="196" r="26" fill="#1e293b" stroke="#f43f5e" stroke-width="2.5" />
           <text x="678" y="204" text-anchor="middle" font-size="21" font-weight="700" fill="#fda4af">A</text>
         </g>
-        <!-- B (Bottom) -->
         <g class="pad-btn" data-btn="B" data-mask="0x0002">
           <circle class="btn-surface" cx="622" cy="248" r="26" fill="#1e293b" stroke="#f59e0b" stroke-width="2.5" />
           <text x="622" y="256" text-anchor="middle" font-size="21" font-weight="700" fill="#fcd34d">B</text>
         </g>
 
-        <!-- ===== RIGHT ANALOG STICK (Draggable!) ===== -->
+        <!-- RIGHT ANALOG STICK -->
         <g id="rightStickArea" class="stick-area" data-stick="R">
           <circle cx="530" cy="294" r="52" fill="#0f172a" stroke="#475569" stroke-width="2.5" />
           <circle cx="530" cy="294" r="40" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 4" />
@@ -499,17 +672,117 @@
             <text x="0" y="5" text-anchor="middle" font-size="14" font-weight="700" fill="#94a3b8">R</text>
           </g>
         </g>
-        <!-- R3 Click button -->
         <g class="pad-btn" data-btn="RCLICK" data-mask="0x0800">
           <rect class="btn-surface" x="504" y="354" width="52" height="22" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
           <text x="530" y="369" text-anchor="middle" font-size="11" font-weight="700" fill="#cbd5e1">R3押込</text>
         </g>
       </svg>
-
-      <div style="font-size: 12px; color: var(--muted); text-align: center;">
-        各ボタンをクリック／長押し、左右スティックはドラッグで傾けられます（離すと中央に戻ります）
-      </div>
     </div>
+
+    <!-- ==================== MACRO RECORDER & LOOP PLAYER ==================== -->
+    <section class="macro-panel">
+      <div class="macro-header">
+        <div class="macro-title">
+          <span>マクロ記録 ＆ ループ実行</span>
+          <span id="macroBadge" class="rec-badge">待機中</span>
+        </div>
+        <div class="controls">
+          <button id="recStartBtn" class="danger" type="button">● 録画スタート</button>
+          <button id="recStopBtn" class="subtle" type="button" style="display:none;">■ 録画ストップ</button>
+          <button id="playBtn" class="success" type="button">▶ ループ実行</button>
+          <button id="stopPlayBtn" class="danger" type="button" style="display:none;">■ 停止</button>
+          <button id="clearMacroBtn" class="subtle" type="button">クリア</button>
+        </div>
+      </div>
+
+      <!-- Loop Settings Row -->
+      <div class="macro-row">
+        <label>
+          繰り返し:
+          <select id="loopCountSelect">
+            <option value="0" selected>∞ 無限ループ</option>
+            <option value="1">1回だけ再生</option>
+            <option value="5">5回</option>
+            <option value="10">10回</option>
+            <option value="50">50回</option>
+            <option value="100">100回</option>
+          </select>
+        </label>
+        <label>
+          1ループの長さ(秒):
+          <input id="totalSecInput" class="num-input" type="number" min="0.1" step="0.1" value="0.0" />
+        </label>
+        <label>
+          ループ間の追加待機(秒):
+          <input id="loopGapInput" class="num-input" type="number" min="0" step="0.1" value="0.0" />
+        </label>
+        <span id="macroMetaText" style="margin-left:auto; color:var(--muted); font-size:12px;">0 件の操作</span>
+      </div>
+
+      <!-- Playback Progress Bar -->
+      <div class="progress-wrap">
+        <div id="macroProgressBar" class="progress-bar"></div>
+      </div>
+
+      <!-- Manual Step Builder (n秒後にA、n秒後にB を手入力でも追加できる!) -->
+      <div class="manual-add-bar">
+        <span style="color:var(--muted); font-weight:600;">手動追加:</span>
+        <label>
+          開始から
+          <input id="addAtSec" class="num-input" type="number" min="0" step="0.1" value="0.5" />
+          秒後に
+        </label>
+        <select id="addBtnSelect">
+          <option value="A">A ボタン</option>
+          <option value="B">B ボタン</option>
+          <option value="X">X ボタン</option>
+          <option value="Y">Y ボタン</option>
+          <option value="UP">十字キー 上 (UP)</option>
+          <option value="DOWN">十字キー 下 (DOWN)</option>
+          <option value="LEFT">十字キー 左 (LEFT)</option>
+          <option value="RIGHT">十字キー 右 (RIGHT)</option>
+          <option value="L">L</option>
+          <option value="R">R</option>
+          <option value="ZL">ZL</option>
+          <option value="ZR">ZR</option>
+          <option value="PLUS">+ (PLUS)</option>
+          <option value="MINUS">- (MINUS)</option>
+          <option value="HOME">HOME</option>
+          <option value="CAPTURE">CAPTURE</option>
+          <option value="LCLICK">L3 押込</option>
+          <option value="RCLICK">R3 押込</option>
+        </select>
+        <label>
+          押し時間
+          <input id="addDurSec" class="num-input" type="number" min="0.05" max="10" step="0.05" value="0.12" />
+          秒
+        </label>
+        <button id="addStepBtn" class="primary" type="button">+ 追加</button>
+      </div>
+
+      <!-- Recorded Timeline -->
+      <div id="timelineBox" class="timeline-box">
+        <div class="timeline-empty">
+          まだ操作が記録されていません。<br />
+          <b>「● 録画スタート」</b>を押してから上のコントローラーを操作するか、<b>「手動追加」</b>で「n秒後にA、n秒後にB」を作成してください。
+        </div>
+      </div>
+
+      <!-- Save / Load Bar -->
+      <div class="save-bar">
+        <div class="controls">
+          <input id="macroNameInput" type="text" placeholder="マクロ名 (例: A連打周回)" style="width: 190px;" />
+          <button id="saveMacroBtn" class="subtle" type="button">保存</button>
+        </div>
+        <div class="controls">
+          <select id="savedMacroSelect" style="min-width: 180px;">
+            <option value="">保存済みマクロなし</option>
+          </select>
+          <button id="loadMacroBtn" class="subtle" type="button">読込</button>
+          <button id="deleteMacroBtn" class="subtle" type="button">削除</button>
+        </div>
+      </div>
+    </section>
 
     <!-- Bottom Info Grid -->
     <div class="footer-grid">
@@ -545,21 +818,42 @@
     // ============================================================
     const state = {
       connected: false,
-      mode: "hold", // "hold" or "tap"
+      mode: "hold",
       buttonsMask: 0,
       dpad: { UP: false, DOWN: false, LEFT: false, RIGHT: false },
       lx: 128, ly: 128,
       rx: 128, ry: 128,
     };
 
-    const heldBtnSources = new Map(); // btnName -> Set(sourceId)
-    const heldHatSources = new Map(); // dirName -> Set(sourceId)
+    const macro = {
+      recording: false,
+      playing: false,
+      recordStartPerf: 0,
+      recordTimerId: null,
+      playPollTimerId: null,
+      totalMs: 0,
+      events: [], // { t_ms, buttons, hat, lx, ly, rx, ry, label }
+      activePlayIndex: -1,
+    };
+
+    const heldBtnSources = new Map();
+    const heldHatSources = new Map();
 
     const BTN_MASKS = {
       Y: 0x0001, B: 0x0002, A: 0x0004, X: 0x0008,
       L: 0x0010, R: 0x0020, ZL: 0x0040, ZR: 0x0080,
       MINUS: 0x0100, PLUS: 0x0200, LCLICK: 0x0400, RCLICK: 0x0800,
       HOME: 0x1000, CAPTURE: 0x2000,
+    };
+
+    const HAT_BY_NAME = {
+      UP: 0, UP_RIGHT: 1, RIGHT: 2, DOWN_RIGHT: 3,
+      DOWN: 4, DOWN_LEFT: 5, LEFT: 6, UP_LEFT: 7, CENTER: 8,
+    };
+
+    const HAT_LABELS = {
+      0: "十字 ↑", 1: "十字 ↗", 2: "十字 →", 3: "十字 ↘",
+      4: "十字 ↓", 5: "十字 ↙", 6: "十字 ←", 7: "十字 ↖",
     };
 
     // DOM refs
@@ -576,9 +870,33 @@
     const kbdEnable = document.getElementById("kbdEnable");
     const demoBtn = document.getElementById("demoBtn");
     const resetBtn = document.getElementById("resetBtn");
+    const padStage = document.getElementById("padStage");
     const packetView = document.getElementById("packetView");
     const stickReadout = document.getElementById("stickReadout");
     const logLine = document.getElementById("logLine");
+
+    // Macro DOM refs
+    const macroBadge = document.getElementById("macroBadge");
+    const recStartBtn = document.getElementById("recStartBtn");
+    const recStopBtn = document.getElementById("recStopBtn");
+    const playBtn = document.getElementById("playBtn");
+    const stopPlayBtn = document.getElementById("stopPlayBtn");
+    const clearMacroBtn = document.getElementById("clearMacroBtn");
+    const loopCountSelect = document.getElementById("loopCountSelect");
+    const totalSecInput = document.getElementById("totalSecInput");
+    const loopGapInput = document.getElementById("loopGapInput");
+    const macroMetaText = document.getElementById("macroMetaText");
+    const macroProgressBar = document.getElementById("macroProgressBar");
+    const timelineBox = document.getElementById("timelineBox");
+    const addAtSec = document.getElementById("addAtSec");
+    const addBtnSelect = document.getElementById("addBtnSelect");
+    const addDurSec = document.getElementById("addDurSec");
+    const addStepBtn = document.getElementById("addStepBtn");
+    const macroNameInput = document.getElementById("macroNameInput");
+    const saveMacroBtn = document.getElementById("saveMacroBtn");
+    const savedMacroSelect = document.getElementById("savedMacroSelect");
+    const loadMacroBtn = document.getElementById("loadMacroBtn");
+    const deleteMacroBtn = document.getElementById("deleteMacroBtn");
 
     function showAlert(msg, type = "info") {
       if (!msg) {
@@ -653,6 +971,9 @@
         } else {
           setConnectedUI(false);
         }
+        if (data.macro && data.macro.running) {
+          enterPlayingUI();
+        }
       } catch (e) {
         showAlert("ローカルサーバーに接続できませんでした。server.py が起動しているか確認してください。", "error");
       }
@@ -688,6 +1009,7 @@
     disconnectBtn.addEventListener("click", async () => {
       await apiPost("/api/disconnect");
       setConnectedUI(false);
+      exitPlayingUI();
       clearAllLocalState(false);
       showAlert("切断しました。", "info");
     });
@@ -695,8 +1017,20 @@
     refreshBtn.addEventListener("click", refreshPorts);
 
     // ============================================================
-    // State Computation & Throttled Sending
+    // State Description & Packet Formatting
     // ============================================================
+    function describeState(buttons, hat, lx, ly, rx, ry) {
+      const parts = [];
+      for (const [name, mask] of Object.entries(BTN_MASKS)) {
+        if (buttons & mask) parts.push(name);
+      }
+      if (hat !== 8 && HAT_LABELS[hat]) parts.push(HAT_LABELS[hat]);
+      if (Math.abs(lx - 128) > 6 || Math.abs(ly - 128) > 6) parts.push(`L(${lx},${ly})`);
+      if (Math.abs(rx - 128) > 6 || Math.abs(ry - 128) > 6) parts.push(`R(${rx},${ry})`);
+      if (parts.length === 0) return "離す (ニュートラル)";
+      return parts.join(" + ") + " 押下";
+    }
+
     function computeHat() {
       const { UP, DOWN, LEFT, RIGHT } = state.dpad;
       if (UP && RIGHT) return 1;
@@ -716,11 +1050,42 @@
       return `S ${h4(btn)} ${h2(hat)} ${h2(lx)} ${h2(ly)} ${h2(rx)} ${h2(ry)}`;
     }
 
+    function applyPreviewVisuals(buttons, hat, lx, ly, rx, ry) {
+      document.querySelectorAll(".pad-btn[data-btn]").forEach(el => {
+        const mask = BTN_MASKS[el.dataset.btn] || 0;
+        el.classList.toggle("pressed", (buttons & mask) !== 0);
+      });
+      const hatDirs = {
+        UP: hat === 0 || hat === 1 || hat === 7,
+        RIGHT: hat === 1 || hat === 2 || hat === 3,
+        DOWN: hat === 3 || hat === 4 || hat === 5,
+        LEFT: hat === 5 || hat === 6 || hat === 7,
+      };
+      document.querySelectorAll(".pad-btn[data-hat]").forEach(el => {
+        el.classList.toggle("pressed", Boolean(hatDirs[el.dataset.hat]));
+      });
+      setStickVisualFromValues("L", lx, ly);
+      setStickVisualFromValues("R", rx, ry);
+      packetView.textContent = formatPacket(buttons, hat, lx, ly, rx, ry);
+      stickReadout.textContent = `L(${lx}, ${ly})  R(${rx}, ${ry})`;
+    }
+
     let lastSentPacket = "";
     let pendingSendTimer = null;
     let lastSendTime = 0;
 
+    function recordStateEvent(buttons, hat, lx, ly, rx, ry, customLabel = null) {
+      if (!macro.recording) return;
+      const t_ms = Math.max(0, Math.round(performance.now() - macro.recordStartPerf));
+      const label = customLabel || describeState(buttons, hat, lx, ly, rx, ry);
+      macro.events.push({ t_ms, buttons, hat, lx, ly, rx, ry, label });
+      macro.totalMs = Math.max(macro.totalMs, t_ms + 100);
+      totalSecInput.value = (macro.totalMs / 1000).toFixed(2);
+      renderTimeline();
+    }
+
     function pushStateNow(force = false) {
+      if (macro.playing) return;
       const hat = computeHat();
       const pkt = formatPacket(state.buttonsMask, hat, state.lx, state.ly, state.rx, state.ry);
       packetView.textContent = pkt;
@@ -728,6 +1093,9 @@
 
       if (!force && pkt === lastSentPacket) return;
       lastSentPacket = pkt;
+
+      // 録画中ならタイムスタンプ付きで記録
+      recordStateEvent(state.buttonsMask, hat, state.lx, state.ly, state.rx, state.ry);
 
       if (!state.connected) {
         setLog(`(未接続プレビュー) ${pkt}`);
@@ -743,11 +1111,7 @@
         rx: state.rx,
         ry: state.ry,
       }).then(res => {
-        if (res.ok) {
-          setLog(`送信: ${res.cmd}`);
-        } else {
-          setLog(`エラー: ${res.error}`);
-        }
+        setLog(res.ok ? `送信: ${res.cmd}` : `エラー: ${res.error}`);
       }).catch(err => setLog(`通信エラー: ${err}`));
     }
 
@@ -795,6 +1159,7 @@
     }
 
     function setBtnHeld(name, sourceId, isDown) {
+      if (macro.playing) return;
       if (!heldBtnSources.has(name)) heldBtnSources.set(name, new Set());
       const set = heldBtnSources.get(name);
       if (isDown) set.add(sourceId);
@@ -803,6 +1168,7 @@
     }
 
     function setHatHeld(dir, sourceId, isDown) {
+      if (macro.playing) return;
       if (!heldHatSources.has(dir)) heldHatSources.set(dir, new Set());
       const set = heldHatSources.get(dir);
       if (isDown) set.add(sourceId);
@@ -811,8 +1177,34 @@
     }
 
     function triggerTapVisual(el, name) {
+      if (macro.playing) return;
       el.classList.add("pressed");
       setTimeout(() => el.classList.remove("pressed"), 140);
+
+      // 録画中なら押下＋120ms後に解放をそのまま記録
+      if (macro.recording) {
+        const t0 = Math.max(0, Math.round(performance.now() - macro.recordStartPerf));
+        const btnMask = BTN_MASKS[name] || 0;
+        const hatVal = HAT_BY_NAME[name] !== undefined ? HAT_BY_NAME[name] : 8;
+        macro.events.push({
+          t_ms: t0,
+          buttons: btnMask,
+          hat: hatVal,
+          lx: 128, ly: 128, rx: 128, ry: 128,
+          label: describeState(btnMask, hatVal, 128, 128, 128, 128),
+        });
+        macro.events.push({
+          t_ms: t0 + 120,
+          buttons: 0,
+          hat: 8,
+          lx: 128, ly: 128, rx: 128, ry: 128,
+          label: "離す (ニュートラル)",
+        });
+        macro.totalMs = Math.max(macro.totalMs, t0 + 220);
+        totalSecInput.value = (macro.totalMs / 1000).toFixed(2);
+        renderTimeline();
+      }
+
       if (!state.connected) {
         setLog(`(未接続プレビュー) TAP ${name} 120`);
         return;
@@ -852,6 +1244,7 @@
 
       el.addEventListener("pointerdown", e => {
         e.preventDefault();
+        if (macro.playing) return;
         if (state.mode === "tap") {
           triggerTapVisual(el, inputName);
           return;
@@ -863,7 +1256,7 @@
       });
 
       const release = e => {
-        if (state.mode !== "hold") return;
+        if (state.mode !== "hold" || macro.playing) return;
         const src = `ptr:${e.pointerId}`;
         if (btnName) setBtnHeld(btnName, src, false);
         if (hatDir) setHatHeld(hatDir, src, false);
@@ -874,7 +1267,7 @@
     });
 
     // ============================================================
-    // Draggable Analog Sticks (L & R)
+    // Draggable Analog Sticks
     // ============================================================
     const STICKS = {
       L: { area: document.getElementById("leftStickArea"), knob: document.getElementById("leftStickKnob"), cx: 222, cy: 195, maxR: 32 },
@@ -884,6 +1277,13 @@
     function resetStickVisual(which) {
       const s = STICKS[which];
       s.knob.setAttribute("transform", `translate(${s.cx}, ${s.cy})`);
+    }
+
+    function setStickVisualFromValues(which, vx, vy) {
+      const s = STICKS[which];
+      const dx = ((vx - 128) / 127) * s.maxR;
+      const dy = ((vy - 128) / 127) * s.maxR;
+      s.knob.setAttribute("transform", `translate(${(s.cx + dx).toFixed(1)}, ${(s.cy + dy).toFixed(1)})`);
     }
 
     function setupStick(which) {
@@ -917,6 +1317,7 @@
 
       s.area.addEventListener("pointerdown", e => {
         e.preventDefault();
+        if (macro.playing) return;
         activePointer = e.pointerId;
         s.area.setPointerCapture(e.pointerId);
         updateFromClient(e.clientX, e.clientY);
@@ -972,8 +1373,8 @@
     };
 
     window.addEventListener("keydown", e => {
-      if (!kbdEnable.checked) return;
-      if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+      if (!kbdEnable.checked || macro.playing) return;
+      if (["SELECT", "INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
       if (e.repeat) {
         if (KEY_TO_HAT[e.code] || KEY_TO_BTN[e.code]) e.preventDefault();
         return;
@@ -988,6 +1389,7 @@
     });
 
     window.addEventListener("keyup", e => {
+      if (macro.playing) return;
       const hat = KEY_TO_HAT[e.code];
       const btn = KEY_TO_BTN[e.code];
       if (!hat && !btn) return;
@@ -996,10 +1398,394 @@
       if (btn) setBtnHeld(btn, src, false);
     });
 
-    // Safety: release all buttons if user switches away from the browser tab
     window.addEventListener("blur", () => {
-      if (state.buttonsMask !== 0 || computeHat() !== 8 || state.lx !== 128 || state.ly !== 128 || state.rx !== 128 || state.ry !== 128) {
+      if (!macro.playing && (state.buttonsMask !== 0 || computeHat() !== 8 || state.lx !== 128 || state.ly !== 128 || state.rx !== 128 || state.ry !== 128)) {
         clearAllLocalState(true);
+      }
+    });
+
+    // ============================================================
+    // Macro Recorder & Timeline Rendering
+    // ============================================================
+    function renderTimeline() {
+      macro.events.sort((a, b) => a.t_ms - b.t_ms);
+      const count = macro.events.length;
+      macroMetaText.textContent = `${count} 件の操作`;
+
+      if (count === 0) {
+        timelineBox.innerHTML = `
+          <div class="timeline-empty">
+            まだ操作が記録されていません。<br />
+            <b>「● 録画スタート」</b>を押してから上のコントローラーを操作するか、<b>「手動追加」</b>で「n秒後にA、n秒後にB」を作成してください。
+          </div>`;
+        return;
+      }
+
+      timelineBox.innerHTML = "";
+      macro.events.forEach((ev, idx) => {
+        const row = document.createElement("div");
+        row.className = "ev-row" + (idx === macro.activePlayIndex ? " active" : "");
+
+        const idxEl = document.createElement("span");
+        idxEl.className = "ev-idx";
+        idxEl.textContent = `#${idx + 1}`;
+
+        const timeWrap = document.createElement("div");
+        timeWrap.className = "ev-time-wrap";
+        const timeInput = document.createElement("input");
+        timeInput.type = "number";
+        timeInput.step = "0.05";
+        timeInput.min = "0";
+        timeInput.className = "ev-time-input";
+        timeInput.value = (ev.t_ms / 1000).toFixed(2);
+        timeInput.disabled = macro.recording || macro.playing;
+        timeInput.addEventListener("change", () => {
+          const sec = Math.max(0, parseFloat(timeInput.value) || 0);
+          ev.t_ms = Math.round(sec * 1000);
+          if (ev.t_ms + 100 > macro.totalMs) {
+            macro.totalMs = ev.t_ms + 100;
+            totalSecInput.value = (macro.totalMs / 1000).toFixed(2);
+          }
+          renderTimeline();
+        });
+        const unit = document.createElement("span");
+        unit.style.color = "var(--muted)";
+        unit.textContent = "秒後";
+        timeWrap.appendChild(timeInput);
+        timeWrap.appendChild(unit);
+
+        const lbl = document.createElement("span");
+        const isRelease = ev.buttons === 0 && ev.hat === 8 && ev.lx === 128 && ev.ly === 128 && ev.rx === 128 && ev.ry === 128;
+        lbl.className = "ev-label" + (isRelease ? " release" : "");
+        lbl.textContent = ev.label || describeState(ev.buttons, ev.hat, ev.lx, ev.ly, ev.rx, ev.ry);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "ev-del";
+        delBtn.textContent = "×";
+        delBtn.title = "この操作を削除";
+        delBtn.disabled = macro.recording || macro.playing;
+        delBtn.addEventListener("click", () => {
+          macro.events.splice(idx, 1);
+          renderTimeline();
+        });
+
+        row.appendChild(idxEl);
+        row.appendChild(timeWrap);
+        row.appendChild(lbl);
+        row.appendChild(delBtn);
+        timelineBox.appendChild(row);
+      });
+
+      if (macro.recording) {
+        timelineBox.scrollTop = timelineBox.scrollHeight;
+      }
+    }
+
+    function startRecording() {
+      if (macro.playing) return;
+      macro.recording = true;
+      macro.events = [];
+      macro.totalMs = 0;
+      macro.recordStartPerf = performance.now();
+      totalSecInput.value = "0.00";
+      macroProgressBar.style.width = "0%";
+
+      padStage.classList.add("recording");
+      recStartBtn.style.display = "none";
+      recStopBtn.style.display = "inline-block";
+      playBtn.disabled = true;
+      clearMacroBtn.disabled = true;
+      addStepBtn.disabled = true;
+
+      macroBadge.className = "rec-badge rec";
+      macroBadge.innerHTML = `<span class="pulse-dot"></span>録画中 0.00s`;
+
+      macro.recordTimerId = setInterval(() => {
+        const sec = ((performance.now() - macro.recordStartPerf) / 1000).toFixed(2);
+        macroBadge.innerHTML = `<span class="pulse-dot"></span>録画中 ${sec}s`;
+        totalSecInput.value = sec;
+      }, 60);
+
+      renderTimeline();
+      showAlert("録画スタート！上のコントローラーを操作して、終わったら「録画ストップ」を押してください。", "info");
+    }
+
+    function stopRecording() {
+      if (!macro.recording) return;
+      const endMs = Math.max(100, Math.round(performance.now() - macro.recordStartPerf));
+      // 押しっぱなしで録画停止された場合は末尾に離すイベントを自動追加
+      if (macro.events.length > 0) {
+        const last = macro.events[macro.events.length - 1];
+        if (last.buttons !== 0 || last.hat !== 8 || last.lx !== 128 || last.ly !== 128 || last.rx !== 128 || last.ry !== 128) {
+          macro.events.push({
+            t_ms: endMs,
+            buttons: 0, hat: 8, lx: 128, ly: 128, rx: 128, ry: 128,
+            label: "離す (ニュートラル)",
+          });
+        }
+      }
+      macro.recording = false;
+      macro.totalMs = endMs;
+      totalSecInput.value = (macro.totalMs / 1000).toFixed(2);
+      clearInterval(macro.recordTimerId);
+      macro.recordTimerId = null;
+
+      padStage.classList.remove("recording");
+      recStartBtn.style.display = "inline-block";
+      recStopBtn.style.display = "none";
+      playBtn.disabled = false;
+      clearMacroBtn.disabled = false;
+      addStepBtn.disabled = false;
+
+      macroBadge.className = "rec-badge";
+      macroBadge.textContent = `記録完了 (${(macro.totalMs / 1000).toFixed(2)}秒)`;
+      renderTimeline();
+
+      // 次回の手動追加時刻を末尾+0.5秒にしておく
+      addAtSec.value = ((macro.totalMs / 1000) + 0.5).toFixed(2);
+      showAlert(`録画完了！ ${macro.events.length} 件の操作（1ループ ${(macro.totalMs / 1000).toFixed(2)}秒）を記録しました。「▶ ループ実行」で再生できます。`, "info");
+    }
+
+    recStartBtn.addEventListener("click", startRecording);
+    recStopBtn.addEventListener("click", stopRecording);
+
+    clearMacroBtn.addEventListener("click", () => {
+      if (macro.recording || macro.playing) return;
+      macro.events = [];
+      macro.totalMs = 0;
+      totalSecInput.value = "0.0";
+      addAtSec.value = "0.5";
+      macroBadge.className = "rec-badge";
+      macroBadge.textContent = "待機中";
+      macroProgressBar.style.width = "0%";
+      renderTimeline();
+    });
+
+    totalSecInput.addEventListener("change", () => {
+      const sec = Math.max(0.1, parseFloat(totalSecInput.value) || 0.1);
+      macro.totalMs = Math.round(sec * 1000);
+    });
+
+    // 手動追加ボタン ("n秒後にA" を直接組める!)
+    addStepBtn.addEventListener("click", () => {
+      if (macro.recording || macro.playing) return;
+      const atSec = Math.max(0, parseFloat(addAtSec.value) || 0);
+      const durSec = Math.max(0.05, parseFloat(addDurSec.value) || 0.12);
+      const name = addBtnSelect.value;
+
+      const t0 = Math.round(atSec * 1000);
+      const t1 = t0 + Math.round(durSec * 1000);
+      const btnMask = BTN_MASKS[name] || 0;
+      const hatVal = HAT_BY_NAME[name] !== undefined ? HAT_BY_NAME[name] : 8;
+
+      macro.events.push({
+        t_ms: t0,
+        buttons: btnMask, hat: hatVal,
+        lx: 128, ly: 128, rx: 128, ry: 128,
+        label: describeState(btnMask, hatVal, 128, 128, 128, 128),
+      });
+      macro.events.push({
+        t_ms: t1,
+        buttons: 0, hat: 8,
+        lx: 128, ly: 128, rx: 128, ry: 128,
+        label: "離す (ニュートラル)",
+      });
+
+      macro.totalMs = Math.max(macro.totalMs, t1 + 300);
+      totalSecInput.value = (macro.totalMs / 1000).toFixed(2);
+      // 次のステップを入れやすいよう自動で +1.0秒 進める
+      addAtSec.value = ((t1 / 1000) + 1.0).toFixed(2);
+      renderTimeline();
+    });
+
+    // ============================================================
+    // Macro Loop Playback (Executed in Python Server Thread!)
+    // ============================================================
+    function enterPlayingUI() {
+      macro.playing = true;
+      padStage.classList.add("playing");
+      playBtn.style.display = "none";
+      stopPlayBtn.style.display = "inline-block";
+      recStartBtn.disabled = true;
+      clearMacroBtn.disabled = true;
+      addStepBtn.disabled = true;
+      renderTimeline();
+
+      if (macro.playPollTimerId) clearInterval(macro.playPollTimerId);
+      macro.playPollTimerId = setInterval(pollMacroStatus, 100);
+    }
+
+    function exitPlayingUI() {
+      macro.playing = false;
+      macro.activePlayIndex = -1;
+      if (macro.playPollTimerId) {
+        clearInterval(macro.playPollTimerId);
+        macro.playPollTimerId = null;
+      }
+      padStage.classList.remove("playing");
+      playBtn.style.display = "inline-block";
+      stopPlayBtn.style.display = "none";
+      recStartBtn.disabled = false;
+      clearMacroBtn.disabled = false;
+      addStepBtn.disabled = false;
+      macroProgressBar.style.width = "0%";
+      macroBadge.className = "rec-badge";
+      macroBadge.textContent = "待機中";
+      applyPreviewVisuals(0, 8, 128, 128, 128, 128);
+      renderTimeline();
+    }
+
+    async function pollMacroStatus() {
+      try {
+        const st = await apiGet("/api/macro/status");
+        if (!st.running) {
+          if (st.last_error) {
+            showAlert(`マクロ停止 (エラー): ${st.last_error}`, "error");
+          }
+          exitPlayingUI();
+          return;
+        }
+        const loopText = st.loop_count > 0 ? `${st.iteration}/${st.loop_count}回目` : `${st.iteration}回目 (∞)`;
+        const elapsedS = (st.elapsed_ms / 1000).toFixed(2);
+        const totalS = (st.total_ms / 1000).toFixed(2);
+        macroBadge.className = "rec-badge play";
+        macroBadge.innerHTML = `<span class="pulse-dot"></span>実行中 ${loopText} (${elapsedS}s / ${totalS}s)`;
+
+        const pct = st.total_ms > 0 ? Math.min(100, (st.elapsed_ms / st.total_ms) * 100) : 0;
+        macroProgressBar.style.width = `${pct.toFixed(1)}%`;
+
+        if (st.current_event) {
+          const ev = st.current_event;
+          applyPreviewVisuals(ev.buttons, ev.hat, ev.lx, ev.ly, ev.rx, ev.ry);
+          setLog(`マクロ実行中: ${ev.label || ""}`);
+        }
+        if (st.current_index !== macro.activePlayIndex) {
+          macro.activePlayIndex = st.current_index;
+          renderTimeline();
+        }
+      } catch (e) {
+        exitPlayingUI();
+      }
+    }
+
+    playBtn.addEventListener("click", async () => {
+      if (macro.recording) return;
+      if (macro.events.length === 0) {
+        showAlert("記録された操作がありません。先に「● 録画スタート」または「手動追加」で操作を作成してください。", "error");
+        return;
+      }
+      if (!state.connected) {
+        showAlert("未接続です。先に上の「接続」ボタンで Arduino UNO に接続してください。", "error");
+        return;
+      }
+      const totalMs = Math.max(100, Math.round((parseFloat(totalSecInput.value) || 0) * 1000));
+      const loopGapMs = Math.max(0, Math.round((parseFloat(loopGapInput.value) || 0) * 1000));
+      const loopCount = parseInt(loopCountSelect.value, 10) || 0;
+
+      showAlert("");
+      const res = await apiPost("/api/macro/start", {
+        events: macro.events,
+        total_ms: totalMs,
+        loop_gap_ms: loopGapMs,
+        loop_count: loopCount,
+      });
+      if (res.ok) {
+        enterPlayingUI();
+      } else {
+        showAlert(res.error || "ループ実行を開始できませんでした", "error");
+      }
+    });
+
+    stopPlayBtn.addEventListener("click", async () => {
+      await apiPost("/api/macro/stop");
+      exitPlayingUI();
+      showAlert("マクロを停止しました（全ボタン解除済み）。", "info");
+    });
+
+    // ============================================================
+    // Save / Load Macros (macros/*.json)
+    // ============================================================
+    function populateSavedMacros(list) {
+      const prev = savedMacroSelect.value;
+      savedMacroSelect.innerHTML = "";
+      if (!list || list.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "保存済みマクロなし";
+        savedMacroSelect.appendChild(opt);
+        return;
+      }
+      for (const m of list) {
+        const opt = document.createElement("option");
+        opt.value = m.file;
+        opt.textContent = `${m.name} (${m.event_count}件 / ${(m.total_ms / 1000).toFixed(1)}s)`;
+        savedMacroSelect.appendChild(opt);
+      }
+      if (prev && [...savedMacroSelect.options].some(o => o.value === prev)) {
+        savedMacroSelect.value = prev;
+      }
+    }
+
+    async function refreshSavedMacros() {
+      try {
+        const res = await apiGet("/api/macros");
+        if (res.ok) populateSavedMacros(res.macros);
+      } catch (e) {}
+    }
+
+    saveMacroBtn.addEventListener("click", async () => {
+      const name = macroNameInput.value.trim();
+      if (!name) {
+        showAlert("保存するマクロ名を入力してください（例: A連打周回）", "error");
+        return;
+      }
+      if (macro.events.length === 0) {
+        showAlert("保存する操作が空です。", "error");
+        return;
+      }
+      const totalMs = Math.max(100, Math.round((parseFloat(totalSecInput.value) || 0) * 1000));
+      const loopGapMs = Math.max(0, Math.round((parseFloat(loopGapInput.value) || 0) * 1000));
+      const res = await apiPost("/api/macros/save", {
+        name,
+        total_ms: totalMs,
+        loop_gap_ms: loopGapMs,
+        events: macro.events,
+      });
+      if (res.ok) {
+        populateSavedMacros(res.macros);
+        savedMacroSelect.value = res.file;
+        showAlert(`マクロ「${name}」を macros/${res.file}.json に保存しました！`, "info");
+      } else {
+        showAlert(res.error || "保存に失敗しました", "error");
+      }
+    });
+
+    loadMacroBtn.addEventListener("click", async () => {
+      if (macro.recording || macro.playing) return;
+      const file = savedMacroSelect.value;
+      if (!file) return;
+      const res = await apiGet(`/api/macros/load?name=${encodeURIComponent(file)}`);
+      if (res.ok && res.macro) {
+        macro.events = res.macro.events || [];
+        macro.totalMs = res.macro.total_ms || 0;
+        macroNameInput.value = res.macro.name || file;
+        totalSecInput.value = (macro.totalMs / 1000).toFixed(2);
+        loopGapInput.value = ((res.macro.loop_gap_ms || 0) / 1000).toFixed(1);
+        renderTimeline();
+        showAlert(`マクロ「${res.macro.name || file}」を読み込みました！`, "info");
+      } else {
+        showAlert(res.error || "読み込みに失敗しました", "error");
+      }
+    });
+
+    deleteMacroBtn.addEventListener("click", async () => {
+      const file = savedMacroSelect.value;
+      if (!file) return;
+      const res = await apiPost("/api/macros/delete", { name: file });
+      if (res.ok) {
+        populateSavedMacros(res.macros);
+        showAlert("保存済みマクロを削除しました。", "info");
       }
     });
 
@@ -1019,12 +1805,22 @@
       clearAllLocalState(true);
     });
 
-    resetBtn.addEventListener("click", () => clearAllLocalState(true));
+    resetBtn.addEventListener("click", async () => {
+      if (macro.playing) {
+        await apiPost("/api/macro/stop");
+        exitPlayingUI();
+      }
+      clearAllLocalState(true);
+    });
 
     demoBtn.addEventListener("click", async () => {
       if (!state.connected) {
         showAlert("先に Arduino UNO の COM ポートへ接続してください。", "error");
         return;
+      }
+      if (macro.playing) {
+        await apiPost("/api/macro/stop");
+        exitPlayingUI();
       }
       const res = await apiPost("/api/demo");
       setLog(res.ok ? "送信: DEMO (右 -> 左)" : `エラー: ${res.error}`);
@@ -1032,6 +1828,7 @@
 
     // Init
     refreshPorts();
+    refreshSavedMacros();
   </script>
 </body>
 </html>
