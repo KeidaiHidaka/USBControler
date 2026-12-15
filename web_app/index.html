@@ -515,6 +515,38 @@
       </div>
     </div>
 
+    <!-- Physical USB Gamepad Passthrough Bar -->
+    <div class="mode-bar" style="border-color: rgba(14, 165, 233, 0.35);">
+      <div class="mode-group">
+        <span id="gpDot" class="status-dot"></span>
+        <strong style="font-size:13px;">USBコントローラー横流し</strong>
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#cbd5e1;">
+          <input id="gpEnable" type="checkbox" checked />
+          有効
+        </label>
+        <select id="gpSelect" style="min-width:190px; max-width:250px;" aria-label="PCのUSBコントローラー選択">
+          <option value="">未検出（USBコントローラーのボタンを押してください）</option>
+        </select>
+      </div>
+      <div class="mode-group">
+        <label style="display:inline-flex; align-items:center; gap:5px; color:#cbd5e1;">
+          配置:
+          <select id="gpLayoutSelect" style="min-width:165px;">
+            <option value="physical" selected>Switch物理配置 (右=A, 下=B)</option>
+            <option value="label">表記そのまま (Xbox配置)</option>
+          </select>
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:#cbd5e1;">
+          <input id="gpStickEnable" type="checkbox" checked />
+          スティック
+        </label>
+        <label style="display:inline-flex; align-items:center; gap:4px; color:#cbd5e1;" title="スティック中心のノイズ除去範囲">
+          遊び:
+          <input id="gpDeadzone" class="num-input" style="width:56px;" type="number" min="0" max="45" step="5" value="18" />%
+        </label>
+      </div>
+    </div>
+
     <!-- Visual Gamepad Stage -->
     <div id="padStage" class="pad-stage">
       <svg id="gamepad" viewBox="0 0 840 500" role="application" aria-label="Nintendo Switch コントローラー">
@@ -875,6 +907,14 @@
     const stickReadout = document.getElementById("stickReadout");
     const logLine = document.getElementById("logLine");
 
+    // Gamepad Passthrough DOM refs
+    const gpDot = document.getElementById("gpDot");
+    const gpEnable = document.getElementById("gpEnable");
+    const gpSelect = document.getElementById("gpSelect");
+    const gpLayoutSelect = document.getElementById("gpLayoutSelect");
+    const gpStickEnable = document.getElementById("gpStickEnable");
+    const gpDeadzone = document.getElementById("gpDeadzone");
+
     // Macro DOM refs
     const macroBadge = document.getElementById("macroBadge");
     const recStartBtn = document.getElementById("recStartBtn");
@@ -1217,6 +1257,12 @@
     function clearAllLocalState(sendReset = true) {
       heldBtnSources.clear();
       heldHatSources.clear();
+      if (typeof gpState !== "undefined") {
+        gpState.prevButtons.clear();
+        gpState.prevHats.clear();
+        gpState.prevLx = 128; gpState.prevLy = 128;
+        gpState.prevRx = 128; gpState.prevRy = 128;
+      }
       state.buttonsMask = 0;
       state.dpad = { UP: false, DOWN: false, LEFT: false, RIGHT: false };
       state.lx = 128; state.ly = 128;
@@ -1399,10 +1445,299 @@
     });
 
     window.addEventListener("blur", () => {
-      if (!macro.playing && (state.buttonsMask !== 0 || computeHat() !== 8 || state.lx !== 128 || state.ly !== 128 || state.rx !== 128 || state.ry !== 128)) {
-        clearAllLocalState(true);
+      // マウス・キーボード由来のみ安全解除（USBコントローラー横流しは別ウィンドウ参照中でも継続可能）
+      let changed = false;
+      for (const [, sources] of heldBtnSources.entries()) {
+        for (const s of [...sources]) {
+          if (s.startsWith("kbd:") || s.startsWith("ptr:")) {
+            sources.delete(s);
+            changed = true;
+          }
+        }
+      }
+      for (const [, sources] of heldHatSources.entries()) {
+        for (const s of [...sources]) {
+          if (s.startsWith("kbd:") || s.startsWith("ptr:")) {
+            sources.delete(s);
+            changed = true;
+          }
+        }
+      }
+      if (changed && !macro.playing) {
+        recomputeButtonsAndSend(true);
       }
     });
+
+    // ============================================================
+    // Physical USB Gamepad Passthrough (HTML5 Gamepad API)
+    // ============================================================
+    const gpState = {
+      prevButtons: new Set(),
+      prevHats: new Set(),
+      prevLx: 128,
+      prevLy: 128,
+      prevRx: 128,
+      prevRy: 128,
+      activeIndex: -1,
+    };
+
+    function refreshGamepadList() {
+      const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+      const prevVal = gpSelect.value;
+      gpSelect.innerHTML = "";
+
+      if (pads.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "未検出（USBコントローラーのボタンを押してください）";
+        gpSelect.appendChild(opt);
+        gpDot.classList.remove("connected");
+        gpState.activeIndex = -1;
+        return;
+      }
+
+      for (const p of pads) {
+        const opt = document.createElement("option");
+        opt.value = String(p.index);
+        const shortId = p.id.length > 34 ? p.id.slice(0, 34) + "…" : p.id;
+        opt.textContent = `#${p.index + 1} ${shortId}`;
+        gpSelect.appendChild(opt);
+      }
+
+      if (prevVal !== "" && pads.some(p => String(p.index) === prevVal)) {
+        gpSelect.value = prevVal;
+      } else {
+        gpSelect.value = String(pads[0].index);
+      }
+      gpState.activeIndex = parseInt(gpSelect.value, 10);
+      gpDot.classList.toggle("connected", gpEnable.checked && gpState.activeIndex >= 0);
+    }
+
+    function clearGamepadInputs() {
+      let changed = false;
+      for (const btn of gpState.prevButtons) {
+        const set = heldBtnSources.get(btn);
+        if (set && set.delete("gp")) changed = true;
+      }
+      for (const dir of gpState.prevHats) {
+        const set = heldHatSources.get(dir);
+        if (set && set.delete("gp")) changed = true;
+      }
+      gpState.prevButtons.clear();
+      gpState.prevHats.clear();
+
+      if (gpState.prevLx !== 128 || gpState.prevLy !== 128 || gpState.prevRx !== 128 || gpState.prevRy !== 128) {
+        state.lx = 128; state.ly = 128;
+        state.rx = 128; state.ry = 128;
+        gpState.prevLx = 128; gpState.prevLy = 128;
+        gpState.prevRx = 128; gpState.prevRy = 128;
+        resetStickVisual("L");
+        resetStickVisual("R");
+        changed = true;
+      }
+      if (changed && !macro.playing) {
+        recomputeButtonsAndSend(true);
+      }
+    }
+
+    function mapStickPair(axX, axY, deadzone) {
+      const mag = Math.hypot(axX, axY);
+      if (mag < deadzone) return [128, 128];
+      // デッドゾーン外を 0..1 に滑らかに再スケールし、8刻みで量子化してノイズ抑制
+      const scaled = Math.min(1, (mag - deadzone) / (1 - deadzone));
+      const nx = (axX / mag) * scaled;
+      const ny = (axY / mag) * scaled;
+      const quant = v => {
+        const raw = Math.round(128 + v * 127);
+        if (raw <= 8) return 0;
+        if (raw >= 247) return 255;
+        if (Math.abs(raw - 128) <= 6) return 128;
+        return Math.max(0, Math.min(255, Math.round(raw / 8) * 8));
+      };
+      return [quant(nx), quant(ny)];
+    }
+
+    function readGamepadState(gp) {
+      const btns = new Set();
+      const hats = new Set();
+      const isPressed = i => {
+        const b = gp.buttons[i];
+        return Boolean(b && (b.pressed || b.value > 0.35));
+      };
+
+      // AB/XY 配置:
+      // physical = 右ボタン(1)->A, 下ボタン(0)->B, 上ボタン(3)->X, 左ボタン(2)->Y (Switch実機と同じ手の感覚)
+      // label    = 下(0)->A, 右(1)->B, 左(2)->X, 上(3)->Y (Xbox表記そのまま)
+      if (gpLayoutSelect.value === "physical") {
+        if (isPressed(0)) btns.add("B");
+        if (isPressed(1)) btns.add("A");
+        if (isPressed(2)) btns.add("Y");
+        if (isPressed(3)) btns.add("X");
+      } else {
+        if (isPressed(0)) btns.add("A");
+        if (isPressed(1)) btns.add("B");
+        if (isPressed(2)) btns.add("X");
+        if (isPressed(3)) btns.add("Y");
+      }
+
+      if (isPressed(4)) btns.add("L");
+      if (isPressed(5)) btns.add("R");
+      if (isPressed(6)) btns.add("ZL");
+      if (isPressed(7)) btns.add("ZR");
+      if (isPressed(8)) btns.add("MINUS");
+      if (isPressed(9)) btns.add("PLUS");
+      if (isPressed(10)) btns.add("LCLICK");
+      if (isPressed(11)) btns.add("RCLICK");
+      if (isPressed(16)) btns.add("HOME");
+      if (isPressed(17)) btns.add("CAPTURE");
+
+      // D-pad (Standard mapping: 12=UP, 13=DOWN, 14=LEFT, 15=RIGHT)
+      if (isPressed(12)) hats.add("UP");
+      if (isPressed(13)) hats.add("DOWN");
+      if (isPressed(14)) hats.add("LEFT");
+      if (isPressed(15)) hats.add("RIGHT");
+
+      // DirectInput (非standard) コントローラーで axes[9] に十字キーが入っている場合のフォールバック
+      if (hats.size === 0 && gp.mapping !== "standard" && gp.axes.length >= 10) {
+        const pov = gp.axes[9];
+        if (pov >= -1.05 && pov <= 1.05) {
+          if (pov < -0.85 || pov > 0.85) { hats.add("UP"); }
+          else if (pov < -0.57) { hats.add("UP"); hats.add("RIGHT"); }
+          else if (pov < -0.28) { hats.add("RIGHT"); }
+          else if (pov < 0.0)   { hats.add("DOWN"); hats.add("RIGHT"); }
+          else if (pov < 0.28)  { hats.add("DOWN"); }
+          else if (pov < 0.57)  { hats.add("DOWN"); hats.add("LEFT"); }
+          else                  { hats.add("LEFT"); }
+        }
+      }
+
+      let lx = 128, ly = 128, rx = 128, ry = 128;
+      if (gpStickEnable.checked) {
+        const dz = Math.max(0, Math.min(0.45, (parseFloat(gpDeadzone.value) || 18) / 100));
+        if (gp.axes.length >= 2) {
+          [lx, ly] = mapStickPair(gp.axes[0] || 0, gp.axes[1] || 0, dz);
+        }
+        if (gp.axes.length >= 4) {
+          [rx, ry] = mapStickPair(gp.axes[2] || 0, gp.axes[3] || 0, dz);
+        }
+      }
+
+      return { btns, hats, lx, ly, rx, ry };
+    }
+
+    function pollGamepadFrame() {
+      requestAnimationFrame(pollGamepadFrame);
+      if (!navigator.getGamepads) return;
+
+      const pads = navigator.getGamepads();
+      const idx = parseInt(gpSelect.value, 10);
+      let gp = (!Number.isNaN(idx) && pads[idx]) ? pads[idx] : null;
+
+      // 未選択状態でも接続されたコントローラーがあれば自動検出
+      if (!gp) {
+        const found = Array.from(pads).find(Boolean);
+        if (found) {
+          refreshGamepadList();
+          gp = found;
+        }
+      }
+
+      gpDot.classList.toggle("connected", Boolean(gp && gpEnable.checked));
+      if (!gp || !gpEnable.checked || macro.playing) return;
+
+      const next = readGamepadState(gp);
+      let changed = false;
+
+      // ボタン差分反映
+      for (const b of next.btns) {
+        if (!gpState.prevButtons.has(b)) {
+          if (!heldBtnSources.has(b)) heldBtnSources.set(b, new Set());
+          heldBtnSources.get(b).add("gp");
+          changed = true;
+        }
+      }
+      for (const b of gpState.prevButtons) {
+        if (!next.btns.has(b)) {
+          heldBtnSources.get(b)?.delete("gp");
+          changed = true;
+        }
+      }
+
+      // 十字キー差分反映
+      for (const h of next.hats) {
+        if (!gpState.prevHats.has(h)) {
+          if (!heldHatSources.has(h)) heldHatSources.set(h, new Set());
+          heldHatSources.get(h).add("gp");
+          changed = true;
+        }
+      }
+      for (const h of gpState.prevHats) {
+        if (!next.hats.has(h)) {
+          heldHatSources.get(h)?.delete("gp");
+          changed = true;
+        }
+      }
+
+      // スティック差分反映
+      let stickChanged = false;
+      if (next.lx !== gpState.prevLx || next.ly !== gpState.prevLy) {
+        state.lx = next.lx; state.ly = next.ly;
+        setStickVisualFromValues("L", next.lx, next.ly);
+        stickChanged = true;
+      }
+      if (next.rx !== gpState.prevRx || next.ry !== gpState.prevRy) {
+        state.rx = next.rx; state.ry = next.ry;
+        setStickVisualFromValues("R", next.rx, next.ry);
+        stickChanged = true;
+      }
+
+      gpState.prevButtons = next.btns;
+      gpState.prevHats = next.hats;
+      gpState.prevLx = next.lx; gpState.prevLy = next.ly;
+      gpState.prevRx = next.rx; gpState.prevRy = next.ry;
+
+      if (changed) {
+        recomputeButtonsAndSend(true);
+      } else if (stickChanged) {
+        scheduleStateSend(false);
+      }
+    }
+
+    window.addEventListener("gamepadconnected", e => {
+      refreshGamepadList();
+      showAlert(`USBコントローラーを検出しました: ${e.gamepad.id}`, "info");
+    });
+
+    window.addEventListener("gamepaddisconnected", () => {
+      clearGamepadInputs();
+      refreshGamepadList();
+    });
+
+    gpEnable.addEventListener("change", () => {
+      if (!gpEnable.checked) clearGamepadInputs();
+      refreshGamepadList();
+    });
+
+    gpStickEnable.addEventListener("change", () => {
+      if (!gpStickEnable.checked && (gpState.prevLx !== 128 || gpState.prevLy !== 128 || gpState.prevRx !== 128 || gpState.prevRy !== 128)) {
+        state.lx = 128; state.ly = 128;
+        state.rx = 128; state.ry = 128;
+        gpState.prevLx = 128; gpState.prevLy = 128;
+        gpState.prevRx = 128; gpState.prevRy = 128;
+        resetStickVisual("L");
+        resetStickVisual("R");
+        scheduleStateSend(true);
+      }
+    });
+
+    gpSelect.addEventListener("change", () => {
+      clearGamepadInputs();
+      gpState.activeIndex = parseInt(gpSelect.value, 10);
+    });
+
+    // Init Gamepad Polling
+    refreshGamepadList();
+    requestAnimationFrame(pollGamepadFrame);
 
     // ============================================================
     // Macro Recorder & Timeline Rendering
